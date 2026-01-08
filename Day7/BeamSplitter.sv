@@ -5,8 +5,8 @@ module BeamSplitter #(
     input logic rst,
     input logic valid,
     input logic [width-1:0] data,
-    output logic [31:0] numBeams, // could use log(width) to optimize number of bits
-                                // but that is overkill here
+    output logic [31:0] numSplits // could use log(width) to optimize number of bits
+                                  // but that is overkill here
 );
     logic initialized;
     logic [width-1:0] prevRow;
@@ -15,8 +15,8 @@ module BeamSplitter #(
     logic [31:0] beamSplits; // active beam splits (for the edge case that there was a beam splitter that was never activated)
     logic [31:0] totalBeamSplits;
 
-    adderTree #(.width(width)) beam_adder (.in(prevRow & data), .out(beamSplits));
-    assign numBeams = totalBeamSplits;
+    PopCountTree #(.width(width)) pop_count (.in(prevRow & data), .out(beamSplits));
+    assign numSplits = totalBeamSplits;
 
     always_ff @(posedge clk) begin
         if (rst) begin 
@@ -32,8 +32,6 @@ module BeamSplitter #(
                 initialized <= '1;
                 totalBeamSplits <= totalBeamSplits;
             end
-
-            outValid <= calcResult;
 
         end else begin
             totalBeamSplits <= totalBeamSplits;
@@ -52,7 +50,7 @@ module BeamSplitter #(
 
 endmodule
 
-module adderTree #(parameter width=8,
+module PopCountTree #(parameter width=8,
         parameter out_width = $clog2(width) + 1)
     (
         input logic [width-1:0] in,
@@ -69,8 +67,8 @@ module adderTree #(parameter width=8,
         wire [$clog2(left_width):0] left;
         wire [$clog2(right_width):0] right;
 
-        adderTree #(.width(left_width)) L (.in(in[width-1: mid]), .out(left));
-        adderTree #(.width(right_width)) R (.in(in[mid-1:0]), .out(right));
+        PopCountTree #(.width(left_width)) L (.in(in[width-1: mid]), .out(left));
+        PopCountTree #(.width(right_width)) R (.in(in[mid-1:0]), .out(right));
 
         assign out = left + right;
     end

@@ -14,22 +14,26 @@ module TestBench;
     bit clk;
     bit rst;
     bit valid;
-    bit calcResult;
 
-    logic [31:0] result;
-    logic resultValid;
+    logic [31:0] numSplits;
+    logic [63:0] numPaths;
 
     BeamSplitter #(.width(map_width)) b0
     (
         .clk(clk),
         .rst(rst),
         .valid(valid),
-        .calcResult(calcResult),
         .data(curRow),
-        .numBeams(result),
-        .outValid(resultValid)
+        .numSplits(numSplits)
     );
-
+    BeamCounter #(.width(map_width)) b1
+    (
+        .clk(clk),
+        .rst(rst),
+        .valid(valid),
+        .data(curRow),
+        .numPaths(numPaths)
+    );
 
     initial begin
         $dumpfile("trace.vcd");
@@ -44,7 +48,6 @@ module TestBench;
         #1 
         rst <= '1;
         valid <= '0;
-        calcResult <= '0;
 
         @(negedge clk)
         #1
@@ -81,9 +84,7 @@ module TestBench;
             end
             
             valid <= 1;
-            // #10 clk = 1;
-            // #5 valid = 0;
-            // #5 clk = 0;
+
             // --- Test DUT with data ---
             $display("Row %0d (Length: %0d):", row_count, map_width);
             $display("  Original: %s", row_data);
@@ -91,10 +92,10 @@ module TestBench;
             
         end
         valid <= 0;
-        calcResult <= 1;
         curRow <= '0;
         @(posedge clk);
-        $display("Beam processing sucessfull! Number of paths: %0d", result);
+        $display("Beam processing sucessfull! Number of splits: %0d", numSplits);
+        $display("Number of paths: %0d", numPaths);
 
         $fclose(file_handle);
         $display("Total valid rows processed: %0d", row_count);
